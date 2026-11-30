@@ -80,7 +80,7 @@ Figure 4. Indiana 2025 parcels (GIS Data Harvest) on the five Table 1 sites only
 
 - LINDE GAS & EQUIPMENT (p_mean 0.192) & MAGNA POWERTRAIN EAST (p_mean 0.098): Max cell on the office parcel.
 
-Map (interactive): [logs/stage_d/map.html](logs/stage_d/map.html). Interview note: [docs/interview_note.pdf](docs/interview_note.pdf). Project: [docs/PROJECT.md](docs/PROJECT.md).
+Map (interactive): [logs/stage_d/map.html](logs/stage_d/map.html). Interview note: [docs/interview_note.pdf](docs/interview_note.pdf). Statewide plan (not started): [docs/statewide_plan.pdf](docs/statewide_plan.pdf). Project: [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Summary
 
@@ -173,6 +173,35 @@ Reports state hydrologic class and, later, TRI overlay tables. The scanner in `f
 ## GraphForge
 
 Pin: `whiteforge/`. Verify-before-done is the finish gate.
+
+## Future work: statewide map and auto-update (not started)
+
+A parked plan to extend this tree to Indiana land HUC-8s and to keep a likely-wet mask current from official gage (and optionally NWM) feeds. No implementation has started. Full write-up: [docs/statewide_plan.pdf](docs/statewide_plan.pdf).
+
+Two loops, not a nightly refit of `P(sfha | hydro)`:
+
+- **Map completion (rare).** Statewide 30 m `P(sfha | hydro)` with the same HAND + booster + isotonic method. Refit only when the NFHL, DEM, or NLCD hash changes. Exclude Lake Michigan (HUC-8 `04190000`).
+- **Likely-wet mask (frequent).** On named reaches, redraw wet cells on the locked HAND grid when a new official stage arrives. Log every run. Fail closed if a feed is empty or late. Rain is a logged input, not the wet mask.
+
+Suggested order, and why the full statewide build can wait:
+
+| Phase | Job | Effort | Disk |
+|------|-----|--------|------|
+| 0 | Move gage clients off legacy WaterServices (`waterservices.usgs.gov`) to the USGS Water Data APIs. Pin NWM v3.1 AnA. One fail-closed scheduled fetch. | 3–6 days | Negligible |
+| 2 | Auto-update wet mask on the existing Upper White grid, starting at USGS 03351000 (Nora). | 2–4 weeks | Small: reuses this tree’s rasters |
+| 1 | Statewide `P(sfha | hydro)` mosaic, one land HUC-8 at a time; publish the Indiana clip; discard working tiles after each basin. | 3–6 weeks | Full statewide raw stack is on the order of 150 GB headroom if intermediates are kept; a basin-at-a-time build that keeps only finished maps is much smaller (not measured). |
+| 3 | Expand wet masks to a named gage list, only if Phase 2 is clean. Skip the Ohio River mainstem, the Lake Michigan shoreline, and the Chicago / Little Calumet HUC mismatch. | 4–8 weeks | Small per gage |
+
+Phase 0 is time-critical even if the rest stays parked: legacy WaterServices is scheduled to shut down on 22 February 2027, with degradation already in the November 2026–February 2027 window.
+
+Stop/go (summary):
+
+- Phase 0 stops if the new API cannot reproduce the locked Nora 00060/00065 series, or if NWM v3.1 AnA is not fetchable.
+- Phase 2 stops if the updater cannot reproduce the locked Nora bathtub counts (1,197 wet of 2,604 drain-to-reach cells at 11.00 ft; 1,876 at 21.18 ft), or if a missing feed would have written a mask.
+- Phase 1 stops if a majority of land HUC-8s fail to beat a HAND score after calibration; publish only the units that pass.
+- Phase 3 does not start while Phase 2 is still failing in operation.
+
+Not a 100-year exceedance, not a FIRM, not an official forecast, and not a 24/7 service if it runs on a desktop workstation that sleeps or shuts down.
 
 ## Legal
 
