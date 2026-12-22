@@ -8,7 +8,7 @@ LICENSE = (ROOT / "LICENSE").read_text(encoding="utf-8")
 
 
 def test_license_is_mit() -> None:
-    assert LICENSE.lstrip().startswith("MIT License")
+    assert LICENSE.lstrip().startswith("MIT + NO CLAUDE License (MITNC-1.0)")
     assert "Permission is hereby granted" in LICENSE
     assert "All rights reserved" not in LICENSE
 
